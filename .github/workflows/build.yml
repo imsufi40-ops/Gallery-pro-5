@@ -1,0 +1,53 @@
+
+name: Gallery Pro 5 Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'GalleryPro5.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project ZIP
+        run: |
+          test -f GalleryPro5.zip || exit 1
+          mkdir -p extracted
+          unzip -q GalleryPro5.zip -d extracted
+
+      - name: Install dependencies
+        working-directory: extracted/GalleryPro5
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: extracted/GalleryPro5/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gallery-Pro-5-APK
+          path: extracted/GalleryPro5/android/app/build/outputs/apk/debug/app-debug.apk
